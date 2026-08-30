@@ -137,7 +137,7 @@ These run automatically during `chezmoi apply`:
 | `run_once_before_20-github-keys.sh` | Optional. Generates `~/.ssh/id_ed25519_{work,personal}`, registers each on its GitHub account for authentication and signing, and waits for SSO authorization. Re-runs after a failure. macOS only. |
 | `run_once_10-ssh-key.sh` | Generates `~/.ssh/id_ed25519` if missing, adds it to the agent, prints the public key. Once per machine. Linux only. |
 | `run_onchange_10-macos-defaults.sh` | Applies the macOS defaults above. macOS only. |
-| `run_onchange_15-brew-bundle.sh` | Runs `brew bundle` against `~/.Brewfile` when the Brewfile changes. macOS only. |
+| `run_after_brew-bundle.sh` | Runs `brew bundle` against `~/.Brewfile` **in the background** when the Brewfile changes, so `chezmoi apply` returns immediately. Failure output lands in the shell when it finishes; a failed run leaves no stamp, so the next apply retries it. macOS only. |
 | `run_after_agent-skills.sh` | Merges skill sources into `~/.agents/skills` and fans them out to agents that need it. |
 
 ## Agent skills
