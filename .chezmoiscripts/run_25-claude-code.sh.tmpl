@@ -1,0 +1,9 @@
+{{- if ne .profile "personal" -}}
+#!/usr/bin/env bash
+# Native installer, not the Homebrew cask: the cask lags releases and never auto-updates. Personal keeps the Brewfile cask.
+set -euo pipefail
+
+[[ -x "$HOME/.local/bin/claude" ]] && exit 0
+
+curl -fsSL https://claude.ai/install.sh | bash
+{{ end -}}
