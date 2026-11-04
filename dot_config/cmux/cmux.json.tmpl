@@ -3,11 +3,21 @@
   "schemaVersion": 1,
   "app": {
     "appearance": "dark",
-    "forkConversationDefaultDestination": "newTab"
+    "forkConversationDefaultDestination": "newTab",
+    "reorderOnNotification": false
   },
   // Sidebar takes the Ghostty terminal background (Rose Pine) instead of its own tint.
   "sidebarAppearance": {
     "matchTerminalBackground": true
+  },
+  "sidebar": {
+    "fontSize": 10,
+    "openPullRequestLinksInCmuxBrowser": false,
+    "openPortLinksInCmuxBrowser": false
+  },
+  "browser": {
+    "openTerminalLinksInCmuxBrowser": false,
+    "interceptTerminalOpenCommandInCmuxBrowser": false
   },
 {{- if eq .profile "work" }}
   "terminal": {

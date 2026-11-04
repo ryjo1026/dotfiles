@@ -20,6 +20,27 @@ defaults write com.apple.dock wvous-bl-modifier -int 0
 # Bottom-right corner -> Turn off quicknotes
 defaults write com.apple.dock wvous-br-corner -int 0
 
+defaults write com.apple.dock autohide -bool true
+defaults write com.apple.dock tilesize -int 48
+
+defaults write -g AppleInterfaceStyleSwitchesAutomatically -bool true
+
+# Clicking the wallpaper reveals the desktop only in Stage Manager.
+defaults write com.apple.WindowManager EnableStandardClickToShowDesktop -bool false
+
+# Display-off and sleep timers, in minutes. pmset needs sudo, so only call it when a value differs.
+pmset_ensure() {
+  local flag="$1" section="$2" key="$3" want="$4" have
+  have=$(pmset -g custom | awk -v s="$section:" -v k="$key" '$0 == s { f = 1; next } /Power:$/ { f = 0 } f && $1 == k { print $2 }')
+  if [ -n "$have" ] && [ "$have" != "$want" ]; then
+    sudo pmset "$flag" "$key" "$want"
+  fi
+}
+pmset_ensure -b "Battery Power" displaysleep 10
+pmset_ensure -b "Battery Power" sleep 1
+pmset_ensure -c "AC Power" displaysleep 20
+pmset_ensure -c "AC Power" sleep 1
+
 # Require password immediately after screen saver or sleep
 defaults write com.apple.screensaver askForPassword -int 1
 defaults write com.apple.screensaver askForPasswordDelay -int 0
