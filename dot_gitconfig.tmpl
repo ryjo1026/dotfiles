@@ -7,12 +7,16 @@
 	defaultBranch = main
 [commit]
 	template = ~/.gitmessage
+{{- if .gitSigningKey }}
 	gpgsign = true
 [tag]
 	forceSignAnnotated = true
 	gpgSign = true
+{{- end }}
 [rebase]
+{{- if .gitSigningKey }}
 	gpgSign = true
+{{- end }}
 	autoStash = true
 	autoSquash = true
 [push]
@@ -33,10 +37,14 @@
 	ui = auto
 [alias]
 	dag = log --graph --format='format:%C(yellow)%h%C(reset) %C(blue)%an <%ae>%C(reset) %C(magenta)%cr%C(reset)%C(auto)%d%C(reset)%n%s' --date-order
+{{- if .gitSigningKey }}
 [gpg]
 	format = ssh
+{{- end }}
 [user]
+{{- if .gitSigningKey }}
 	signingkey = {{ .gitSigningKey }}
+{{- end }}
 	email = {{ .email }}
 	name = Ryan Johnston
 [includeIf "gitdir:~/.local/share/chezmoi/"]

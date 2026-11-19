@@ -1,7 +1,29 @@
-{{- $profile := promptStringOnce . "profile" "Machine profile (work/personal)" -}}
-{{- $email := promptStringOnce . "email" "Email address" -}}
-{{- $aerospaceEnabled := promptBoolOnce . "aerospaceEnabled" "Enable AeroSpace window manager" -}}
-{{- $gitSigningKey := promptStringOnce . "gitSigningKey" "Git signing key path" (printf "~/.ssh/id_ed25519_%s.pub" (eq $profile "work" | ternary "work" "personal")) -}}
+{{- /* Each value comes from a CHEZMOI_* env var when set, so headless installs
+       (e.g. an Unraid user script) never prompt; otherwise chezmoi asks once. */ -}}
+{{- $isUnraid := stat "/etc/unraid-version" -}}
+
+{{- $profile := env "CHEZMOI_PROFILE" -}}
+{{- if not $profile -}}
+{{-   $profile = promptStringOnce . "profile" "Machine profile (work/personal)" -}}
+{{- end -}}
+
+{{- $email := env "CHEZMOI_EMAIL" -}}
+{{- if not $email -}}
+{{-   $email = promptStringOnce . "email" "Email address" -}}
+{{- end -}}
+
+{{- $aerospaceEnabled := false -}}
+{{- if env "CHEZMOI_AEROSPACE_ENABLED" -}}
+{{-   $aerospaceEnabled = eq (env "CHEZMOI_AEROSPACE_ENABLED" | lower) "true" "1" "yes" -}}
+{{- else if eq .chezmoi.os "darwin" -}}
+{{-   $aerospaceEnabled = promptBoolOnce . "aerospaceEnabled" "Enable AeroSpace window manager" -}}
+{{- end -}}
+
+{{- /* Empty disables commit signing in .gitconfig. Unraid has no signing key. */ -}}
+{{- $gitSigningKey := env "CHEZMOI_GIT_SIGNING_KEY" -}}
+{{- if and (not $gitSigningKey) (not $isUnraid) -}}
+{{-   $gitSigningKey = promptStringOnce . "gitSigningKey" "Git signing key path" (printf "~/.ssh/id_ed25519_%s.pub" (eq $profile "work" | ternary "work" "personal")) -}}
+{{- end -}}
 
 [data]
     profile = {{ $profile | quote }}
