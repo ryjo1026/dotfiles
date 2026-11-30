@@ -8,9 +8,11 @@ alias "kraken"='open -na "GitKraken" --args -p $(pwd)'  # Open pwd in GitKraken
 alias "chrome"='open -a "Google Chrome"'                # Open file in Chrome (best used with .html)
 alias gs='git-spice'
 
-alias cc='claude'
 alias cx='codex'
 {{- end }}
+
+# Only where Claude Code is installed, so cc stays the C compiler elsewhere
+(( $+commands[claude] )) && alias cc='claude'
 
 alias "zshrc"='source ~/.zshrc'                         # Reload the shell with preferences
 alias "serve"='python3 -m http.server 8000'             # Start the simple python server to serve pwd
