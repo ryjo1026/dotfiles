@@ -16,7 +16,9 @@ docs
 
 {{- if ne .chezmoi.os "darwin" }}
 # Linux keeps its hand-made SSH setup; run_once_10-ssh-key.sh still covers it.
-.ssh/config
+# Ignore the directory itself, not just config: managing it would replace
+# Unraid's /root/.ssh -> /boot/config/ssh/root symlink (and authorized_keys).
+.ssh
 # Skill sources pull on Macs by default. Opt one into the server with:
 #   !.agents/sources/<name>
 #   !.agents/sources/<name>/**
