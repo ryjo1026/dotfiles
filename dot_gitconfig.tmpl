@@ -49,3 +49,7 @@
 	name = Ryan Johnston
 [includeIf "gitdir:~/.local/share/chezmoi/"]
 	path = ~/.gitconfig-chezmoi
+# Machine-specific settings that shouldn't be tracked (e.g. a credential helper
+# that provisioning writes). Last, so it overrides the settings above.
+[include]
+	path = ~/.gitconfig.local

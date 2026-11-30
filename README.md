@@ -124,7 +124,15 @@ chezmoi managed           # list everything chezmoi owns
 ```
 
 Machine-specific shell tweaks that shouldn't be tracked go in `~/.zshrc.local`, which
-`.zshrc` sources last.
+`.zshrc` sources last. The same goes for `~/.zshenv.local` (sourced by `.zshenv`, so
+scripts and `ssh host cmd` see it) and `~/.gitconfig.local` (included last by `.gitconfig`).
+
+### Headless install
+
+Every init prompt can be answered by an env var, so a provisioning tool can run
+`chezmoi init --apply` with no TTY: `CHEZMOI_PROFILE`, `CHEZMOI_EMAIL`,
+`CHEZMOI_AEROSPACE_ENABLED`, and `CHEZMOI_GIT_SIGNING_KEY` (`none` turns signing off).
+The `maia` agent VM in the homelab repo installs this way.
 
 ## Bootstrap scripts
 

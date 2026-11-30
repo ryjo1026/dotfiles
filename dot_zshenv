@@ -1,1 +1,10 @@
 ZDOTDIR=$HOME/.zsh
+
+# User bins first, in every zsh (scripts and `ssh host cmd` too, which read only
+# this file). macOS's path_helper reorders PATH in /etc/zprofile, so
+# .zshrc.mac prepends these again there.
+typeset -U path
+path=(~/.local/bin ~/bin $path)
+
+# Machine-specific env that shouldn't be tracked (e.g. tokens provisioning writes).
+[[ -f ~/.zshenv.local ]] && source ~/.zshenv.local
