@@ -48,6 +48,9 @@ defaults write com.apple.screensaver askForPasswordDelay -int 0
 # Make screenshot preview stay around longer for easy drag and drop (number of seconds)
 defaults write com.apple.screencaptureui "thumbnailExpiration" -float 30
 
+# Finder: show hidden files (dotfiles); ⌘⇧. still toggles per-window
+defaults write com.apple.finder AppleShowAllFiles -bool true
+
 # Better Aerospace compatibility
 {{- if .aerospaceEnabled }}
 echo "Aerospace enabled: applying compatibility settings..."
@@ -58,3 +61,4 @@ defaults write com.apple.spaces spans-displays -bool true
 # Attempt to uto-apply changes, some may require a logout
 killall Dock
 killall SystemUIServer
+killall Finder
