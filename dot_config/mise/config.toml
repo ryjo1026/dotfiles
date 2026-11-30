@@ -1,0 +1,9 @@
+# Global runtimes. Node is deliberately absent: fnm owns it (see dot_zsh/fnm.zsh).
+# run_after_install-runtimes.sh runs `mise install` on every apply, so a version added here lands everywhere.
+[tools]
+python = "3.13"
+
+[settings]
+# Let mise honor a project's .python-version, the file pyenv used (off by default:
+# https://mise.jdx.dev/dev-tools/versions.html).
+idiomatic_version_file_enable_tools = ["python"]

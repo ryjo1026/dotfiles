@@ -2,3 +2,10 @@
 .config/cmux/settings.json
 # Replaced by .claude/statusline.sh, which modify_settings.json points every profile at.
 .claude/statusline-command.sh
+# zsh reads $ZDOTDIR/.zprofile (~/.zsh/.zprofile), so this one was dead weight.
+.zprofile
+# Python moved from pyenv to mise shims (set up in .zsh/.zprofile).
+.zsh/pyenv.zsh
+.zsh/mise.zsh
+# fnm replaced nvm.
+.zsh/nvm.zsh

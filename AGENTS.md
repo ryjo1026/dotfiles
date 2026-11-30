@@ -5,7 +5,7 @@ This is a **chezmoi source directory** (public repo). Files here render/deploy t
 - Always edit here, never the deployed copies in `$HOME`; run `chezmoi apply` after.
 - Root files without `dot_` prefix deploy to `$HOME` too — repo-only files must be listed in `.chezmoiignore`.
 - Every `*.tmpl` must render for both `darwin/arm64` and `linux/amd64` (pre-push hook enforces this).
-- Per-tool shell config is its own self-guarding module in `dot_zsh/` (see `pyenv.zsh`, `mise.zsh`), auto-sourced by `.zshrc`. Guard on the tool's presence (`command -v` or `[[ -d ... ]]`) so it no-ops where absent — don't append tool setup to `dot_zshrc.tmpl`/`dot_zshrc.mac.tmpl`.
+- Per-tool shell config is its own self-guarding module in `dot_zsh/` (see `fnm.zsh`, `gcloud.zsh`), auto-sourced by `.zshrc`. Guard on the tool's presence (`command -v` or `[[ -d ... ]]`) so it no-ops where absent — don't append tool setup to `dot_zshrc.tmpl`/`dot_zshrc.mac.tmpl`.
 
 ## Check the tool's official docs first
 

@@ -1,0 +1,23 @@
+# Login shells only. ~/.zshenv sets ZDOTDIR=~/.zsh, so zsh reads this file (~/.zsh/.zprofile),
+# never ~/.zprofile. It runs before .zshrc, so every ~/.zsh/*.zsh module sees these tools.
+
+# Homebrew: a static copy of `brew shellenv` output, to skip a fork per login shell.
+if [[ -d /opt/homebrew/bin ]]; then
+  export HOMEBREW_PREFIX="/opt/homebrew";
+  export HOMEBREW_CELLAR="/opt/homebrew/Cellar";
+  export HOMEBREW_REPOSITORY="/opt/homebrew";
+  fpath[1,0]="/opt/homebrew/share/zsh/site-functions";
+  export FPATH;
+  export PATH="/opt/homebrew/bin:/opt/homebrew/sbin${PATH+:$PATH}";
+  [ -z "${MANPATH-}" ] || { export MANPATH="${MANPATH%"${MANPATH##*[!:]}"}"; export MANPATH=":${MANPATH#"${MANPATH%%[!:]*}"}"; };
+  export INFOPATH="/opt/homebrew/share/info:${INFOPATH:-}";
+fi
+
+# mise in shims mode (https://mise.jdx.dev/dev-tools/shims.html): no prompt or cd hooks, so it costs
+# nothing per shell; each shimmed command pays mise's ~12 ms start instead. Python and friends only;
+# Node belongs to fnm (fnm.zsh), which is faster on cd. This is the exact line
+# `mise activate zsh --shims` prints, written out to skip that ~12 ms fork. Shims don't export a
+# project's [env] into the shell; switch to `mise activate` if you start relying on that.
+if (( $+commands[mise] )); then
+  export PATH="${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims:$PATH"
+fi

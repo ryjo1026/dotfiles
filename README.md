@@ -23,7 +23,7 @@ small files under `~/.zsh/` that `.zshrc` sources in order.
 diffs, `zdiff3` conflict style, a commit-message template, and a `git dag` log alias.
 
 **Apps** — installed by `brew bundle` from a generated `~/.Brewfile`: Docker, Ghostty,
-cmux, VS Code, tmux, `gh`, `lazygit`, `tree`, `fnm`/`pyenv`/`mise`/`uv` for runtimes,
+cmux, VS Code, tmux, `gh`, `lazygit`, `tree`, `fnm` (Node) / `mise` (Python, via shims) / `uv` for runtimes,
 Raycast, Maccy, Fira Code. The `personal` profile adds Claude Code; the `work` profile
 adds Obsidian, Codex, and Datadog's `pup`.
 
