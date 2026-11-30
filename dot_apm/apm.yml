@@ -19,6 +19,22 @@ dependencies:
     - humanlayer/skills/plugins/show-me/skills/show-me
     - ayghri/i-have-adhd/skills/i-have-adhd
     - alwaysmeticulous/skills
+    # Claude Code plugin; only its skills deploy (commands and .mcp.json don't
+    # map to agent-skills; the Notion MCP comes from the claude.ai connector).
+    # Listed explicitly to drop its `setup` skill, which would shadow mine.
+    - git: makenotion/claude-code-notion-plugin
+      skills:
+        - build-my-engineering-wiki
+        - create-my-team-handbook
+        - database-designer
+        - knowledge-capture
+        - meeting-intelligence
+        - organize-my-semester
+        - plan-marketing-campaigns
+        - research-documentation
+        - set-up-my-project
+        - spec-to-implementation
+        - weekly-project-digest
   mcp: []
 
 includes: auto

@@ -35,6 +35,7 @@ The test is the *subject*, not the audience. A generally useful skill that happe
 Skills I did not write are declared in `dot_apm/apm.yml` and installed by [APM](https://microsoft.github.io/apm/), which `.chezmoiscripts/run_onchange_20-agent-packages.sh.tmpl` runs on apply. Add a dependency, run `chezmoi apply`. The CLI itself comes from the Brewfile (`brew "microsoft/apm/apm"`).
 
 - Dependencies are `owner/repo`, optionally `#ref`; a monorepo subdirectory (`owner/repo/skills/<name>`) also resolves. Prefer a skills-only repo: `manaflow-ai/cmux-skills` installs in seconds where the cmux monorepo did not finish.
+- A Claude Code plugin repo (`.claude-plugin/`) works as a dependency too; only its skills deploy. To take a subset, use the object form `- git: owner/repo` with a `skills:` list of leaf names. A package skill whose name matches a source skill must be left out: APM writes a real dir, which outranks the source link (the Notion plugin's `setup` is the worked example).
 - **Removal is why APM and not `npx skills`.** Dropping a dependency and re-applying deletes its deployed files, and `apm prune` drops the cached package. The `skills` CLI only ever adds, so a removed entry stayed installed forever.
 - `targets: [agent-skills]` pins deployment to `~/.agents/skills`. Without it APM auto-detects `~/.claude/skills` too and writes real dirs there, which shadow the fan-out script's links.
 - `apm install <pkg>` appends to the *deployed* `~/.apm/apm.yml`, which the next apply overwrites. Add dependencies to the source file instead.
