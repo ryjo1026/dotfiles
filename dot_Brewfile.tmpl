@@ -16,6 +16,7 @@ brew "uv"
 
 # Productivity Tools
 cask "maccy"
+cask "obsidian"
 cask "raycast"
 {{ if .aerospaceEnabled -}}
 cask "nikitabobko/tap/aerospace"
@@ -39,7 +40,6 @@ cask "claude-code@latest"
 cask "opensuperwhisper"
 {{ else if eq .profile "work" -}}
 # Work-only apps
-cask "obsidian"
 cask "codex"
 brew "teleport"
 
