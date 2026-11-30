@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Claude Code status line: model + launch dir + git branch/status + this session's PRs, then a context-remaining bar on its own line.
-# Reads status line JSON from stdin. Degrades gracefully: no jq -> regex fallback, no git repo -> omit branch, no context field -> omit ctx.
+# Claude Code status line: model + launch dir + git branch/status{{ if eq .profile "work" }} + this session's PRs{{ end }}, then a context-remaining bar{{ if eq .profile "personal" }} and plan usage bars{{ end }} on its own line.
+# Reads status line JSON from stdin (https://code.claude.com/docs/en/statusline).
+# Degrades gracefully: no jq -> regex fallback, no git repo -> omit branch, no context field -> omit ctx.
+# One template for every profile; the profile only picks the extra segments.
 
 input=$(cat)
 
@@ -35,6 +37,12 @@ if command -v jq >/dev/null 2>&1; then
   current_dir=$(printf '%s' "$input" | jq -r '.workspace.current_dir // .cwd // empty')
   ctx_remaining=$(printf '%s' "$input" | jq -r '.context_window.remaining_percentage // empty')
   session_id=$(printf '%s' "$input" | jq -r '.session_id // empty')
+{{- if eq .profile "personal" }}
+  five_used=$(printf '%s' "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty')
+  five_reset=$(printf '%s' "$input" | jq -r '.rate_limits.five_hour.resets_at // empty')
+  seven_used=$(printf '%s' "$input" | jq -r '.rate_limits.seven_day.used_percentage // empty')
+  seven_reset=$(printf '%s' "$input" | jq -r '.rate_limits.seven_day.resets_at // empty')
+{{- end }}
 else
   model_name=$(json_str display_name)
   cwd=$(json_str project_dir)
@@ -42,18 +50,21 @@ else
   [ -z "$cwd" ] && cwd=$current_dir
   ctx_remaining=$(json_num remaining_percentage)
   session_id=$(json_str session_id)
+  # The usage windows share key names, so they need jq.
 fi
 
 [ -z "$cwd" ] && cwd="$PWD"
 [ -z "$current_dir" ] && current_dir=$cwd
 
+git_dir=$current_dir
+{{- if eq .profile "work" }}
 # Written by hooks/statusline-track.sh: the checkout this session last ran git in, and the PRs it opened.
 state="$HOME/.claude/statusline-state"
-git_dir=$current_dir
 if [ -n "$session_id" ] && [ -r "$state/$session_id.repo" ]; then
   tracked=$(head -n1 "$state/$session_id.repo")
   [ -d "$tracked" ] && git_dir=$tracked
 fi
+{{- end }}
 
 # Shorten "Claude Opus 4.5" -> "opus-4.5".
 short_model=$(printf '%s' "$model_name" | sed -E 's/^Claude[[:space:]]+//I' | tr '[:upper:]' '[:lower:]' | tr ' ' '-')
@@ -103,6 +114,7 @@ if status_v2=$(git -C "$git_dir" --no-optional-locks status --porcelain=v2 --bra
     [ "$staged" -gt 0 ] && git_seg+=" ${C_FOAM}+${staged}"
     [ "$unstaged" -gt 0 ] && git_seg+=" ${C_GOLD}!${unstaged}"
     [ "$untracked" -gt 0 ] && git_seg+=" ${C_IRIS}?${untracked}"
+{{- if eq .profile "work" }}
 
     pr_urls=()
     if [ -n "$session_id" ] && [ -r "$state/$session_id.prs" ]; then
@@ -116,31 +128,63 @@ if status_v2=$(git -C "$git_dir" --no-optional-locks status --porcelain=v2 --bra
         git_seg+=" "$'\033]8;;'"${url}"$'\a'"#${url##*/}"$'\033]8;;\a'
       done
     fi
+{{- end }}
     segments+=("${git_seg}${C_RESET}")
   fi
 fi
 
-# Context remaining as a burn-down bar + %, omit if the field isn't present in the payload.
-if [ -n "$ctx_remaining" ] && [ "$ctx_remaining" != "null" ]; then
-  ctx_int=$(printf '%.0f' "$ctx_remaining" 2>/dev/null || printf '%s' "$ctx_remaining")
-  case "$ctx_int" in ''|*[!0-9]*) ctx_int=0 ;; esac
-  [ "$ctx_int" -gt 100 ] && ctx_int=100
-  if [ "$ctx_int" -le 20 ]; then
-    c_bar=$C_LOVE
-  elif [ "$ctx_int" -le 50 ]; then
-    c_bar=$C_GOLD
+# Burn-down bar: remaining percent + width -> sets bar_pct (clamped int), bar_color, bar_str.
+burn_bar() {
+  bar_pct=$(printf '%.0f' "$1" 2>/dev/null || printf '%s' "$1")
+  case "$bar_pct" in ''|*[!0-9]*) bar_pct=0 ;; esac
+  [ "$bar_pct" -gt 100 ] && bar_pct=100
+  if [ "$bar_pct" -le 20 ]; then
+    bar_color=$C_LOVE
+  elif [ "$bar_pct" -le 50 ]; then
+    bar_color=$C_GOLD
   else
-    c_bar=$C_FOAM
+    bar_color=$C_FOAM
   fi
-  bar_width=20
-  filled=$(( (ctx_int * bar_width + 50) / 100 ))
-  fill="" track=""
-  for ((i = 0; i < bar_width; i++)); do
+  local filled=$(( (bar_pct * $2 + 50) / 100 )) fill="" track="" i
+  for ((i = 0; i < $2; i++)); do
     if [ "$i" -lt "$filled" ]; then fill+="━"; else track+="━"; fi
   done
-  ctx_line="${c_bar}${fill}${C_HL_MED}${track} ${c_bar}${ctx_int}%${C_SUBTLE} context left${C_RESET}"
-  ctx_width=$((bar_width + ${#ctx_int} + 15))
+  bar_str="${bar_color}${fill}${C_HL_MED}${track}"
+}
+
+# Line widths are counted by hand: bash 3.2's ${#} counts bytes, and ━ is three.
+# Context remaining as a burn-down bar + %, omit if the field isn't present in the payload.
+line2="" line2_width=0
+if [ -n "$ctx_remaining" ] && [ "$ctx_remaining" != "null" ]; then
+  burn_bar "$ctx_remaining" 20
+  line2="${bar_str} ${bar_color}${bar_pct}%${C_SUBTLE} context left${C_RESET}"
+  line2_width=$((20 + ${#bar_pct} + 15))
 fi
+{{- if eq .profile "personal" }}
+
+until_str() { # epoch -> "1h56m" / "4d3h" / "" once past
+  local secs=$(( $1 - $(date +%s) ))
+  [ "$secs" -le 0 ] && return 0
+  if [ "$secs" -ge 86400 ]; then printf '%dd%dh' $((secs / 86400)) $(((secs % 86400) / 3600))
+  elif [ "$secs" -ge 3600 ]; then printf '%dh%02dm' $((secs / 3600)) $(((secs % 3600) / 60))
+  else printf '%dm' $((secs / 60)); fi
+}
+
+# Plan usage windows, as headroom left so every bar on the line reads the same way.
+# Present only for subscribers after the first response; each window drops once it resets.
+usage_window() { # label used_percent resets_at
+  [ -n "$2" ] || return 0
+  burn_bar "$(awk -v u="$2" 'BEGIN{ printf "%.0f", 100 - u }')" 10
+  local seg="${C_SUBTLE}$1 ${bar_str} ${bar_color}${bar_pct}%" w=$((${#1} + 1 + 10 + 1 + ${#bar_pct} + 1)) u=""
+  case "$3" in ''|*[!0-9]*) ;; *) u=$(until_str "$3") ;; esac
+  [ -n "$u" ] && seg+=" ${C_MUTED}${u}" && w=$((w + 1 + ${#u}))
+  [ -n "$line2" ] && line2+="   " && line2_width=$((line2_width + 3))
+  line2+="${seg}${C_RESET}"
+  line2_width=$((line2_width + w))
+}
+usage_window 5h "$five_used" "$five_reset"
+usage_window 7d "$seven_used" "$seven_reset"
+{{- end }}
 
 # Peer-messaging name (what SendMessage addresses) lives only in Claude Code's session registry, not the status line payload.
 peer_name=""
@@ -151,9 +195,9 @@ fi
 [ -z "$peer_name" ] && [ -n "$session_id" ] && peer_name=${session_id:0:8}
 if [ -n "$peer_name" ]; then
   # Right margin keeps the line clear of Claude Code's row padding; overshooting COLUMNS wraps the whole line.
-  pad=$(( ${COLUMNS:-0} - ${ctx_width:-0} - ${#peer_name} - 4 ))
+  pad=$(( ${COLUMNS:-0} - line2_width - ${#peer_name} - 4 ))
   [ "$pad" -lt 2 ] && pad=2
-  ctx_line+="$(printf '%*s' "$pad" '')${C_MUTED}${peer_name}${C_RESET}"
+  line2+="$(printf '%*s' "$pad" '')${C_MUTED}${peer_name}${C_RESET}"
 fi
 
 sep="${C_SEP} ${GLYPH_SUBSEP} ${C_RESET}"
@@ -167,5 +211,5 @@ for seg in "${segments[@]}"; do
 done
 
 printf '%s\n' "$out"
-[ -n "$ctx_line" ] && printf '%s\n' "$ctx_line"
+[ -n "$line2" ] && printf '%s\n' "$line2"
 exit 0

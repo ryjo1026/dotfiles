@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PostToolUse(Bash) hook: records the checkout this session last ran git in and the PRs it opened, for statusline-command.sh.
+# PostToolUse(Bash) hook: records the checkout this session last ran git in and the PRs it opened, for statusline.sh.
 command -v jq >/dev/null 2>&1 || exit 0
 
 input=$(cat)

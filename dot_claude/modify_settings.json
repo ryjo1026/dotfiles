@@ -1,0 +1,29 @@
+#!/bin/sh
+# chezmoi owns ONLY the statusLine key and env.CLAUDE_CODE_PACKAGE_MANAGER_AUTO_UPDATE
+# of ~/.claude/settings.json.
+#
+# This is a modify_ script: it gets the file's current contents on stdin and
+# must print the full new contents. Everything Claude Code or you put in the
+# file — model, hooks, enabledPlugins, effortLevel, tui — passes through
+# untouched, so this never fights the app over the rest of the file.
+set -eu
+
+input=$(cat)
+[ -n "$input" ] || input='{}'
+
+# Without jq we cannot safely rewrite JSON; pass the file through unchanged
+# rather than truncating it.
+if ! command -v jq >/dev/null 2>&1; then
+  printf '%s' "$input"
+  exit 0
+fi
+
+# CLAUDE_CODE_PACKAGE_MANAGER_AUTO_UPDATE=1: a Homebrew install (the personal
+# claude-code@latest cask) never updates itself; this makes Claude Code run
+# `brew upgrade` in the background and prompt for a restart. No-op for native installs.
+printf '%s' "$input" | jq '.env.CLAUDE_CODE_PACKAGE_MANAGER_AUTO_UPDATE = "1" | .statusLine = {
+  type: "command",
+  command: "~/.claude/statusline.sh",
+  padding: 0,
+  refreshInterval: 60
+}'

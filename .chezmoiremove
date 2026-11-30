@@ -1,2 +1,4 @@
 # cmux reads this legacy path only as a fallback for keys missing from cmux.json; leaving it behind lets stale keys win silently.
 .config/cmux/settings.json
+# Replaced by .claude/statusline.sh, which modify_settings.json points every profile at.
+.claude/statusline-command.sh
