@@ -14,7 +14,7 @@ alias cx='codex'
 # Only where Claude Code is installed, so cc stays the C compiler elsewhere
 (( $+commands[claude] )) && alias cc='claude'
 
-alias "zshrc"='source ~/.zshrc'                         # Reload the shell with preferences
+alias "zshrc"='source ${ZDOTDIR:-$HOME}/.zshrc'                         # Reload the shell with preferences
 alias "serve"='python3 -m http.server 8000'             # Start the simple python server to serve pwd
 alias "vundle"='vim +PluginInstall +qall'               # Install vim plugins via Vundle
 
