@@ -46,6 +46,7 @@ while ((${#pending[@]})); do
   echo "github-access: waiting for 1Password SSH keys: ${pending[*]#*:}"
   echo "  Sign in to $ACCOUNTS, then turn on Settings > Developer > Use the SSH agent."
   echo "  A ~/.config/1Password/ssh/agent.toml, if present, must list each item's vault."
+  echo "  Or, to keep a key this Mac already uses, link it as ~/.ssh/id_ed25519_<identity>: ${pending[*]%%:*}."
   read -rp "Press Enter when done... " </dev/tty
 done
 
