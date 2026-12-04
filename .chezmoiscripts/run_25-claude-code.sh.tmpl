@@ -5,5 +5,5 @@ set -euo pipefail
 
 [[ -x "$HOME/.local/bin/claude" ]] && exit 0
 
-curl -fsSL https://claude.ai/install.sh | bash
+curl -fsSL https://claude.ai/install.sh | bash # imperative-install: the native installer self-updates; the cask lags (7ab42a0). Personal uses the Brewfile cask
 {{ end -}}

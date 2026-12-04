@@ -19,7 +19,7 @@ if command -v fnm >/dev/null 2>&1; then
   # fnm makes the first version it installs the default.
   if ! fnm list | grep -q ' default'; then
     echo "fnm: no default Node, installing the latest LTS"
-    fnm install --lts
+    fnm install --lts # imperative-install: fnm has no file that declares a global version; gap recorded in AGENTS.md
   fi
 else
   missing+=(fnm)

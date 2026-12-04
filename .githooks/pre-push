@@ -79,5 +79,6 @@ echo "  All templates valid."
 
 hooks=$(dirname "$0")
 "$hooks/check-removals" || { echo "  Push aborted."; exit 1; }
+"$hooks/check-installs" || { echo "  Push aborted."; exit 1; }
 
 echo "  Pushing."
