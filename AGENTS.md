@@ -7,6 +7,39 @@ This is a **chezmoi source directory** (public repo). Files here render/deploy t
 - Every `*.tmpl` must render for both `darwin/arm64` and `linux/amd64` (pre-push hook enforces this).
 - Per-tool shell config is its own self-guarding module in `dot_zsh/` (see `fnm.zsh`, `gcloud.zsh`), auto-sourced by `.zshrc`. Guard on the tool's presence (`command -v` or `[[ -d ... ]]`) so it no-ops where absent — don't append tool setup to `dot_zshrc.tmpl`/`dot_zshrc.mac.tmpl`.
 
+## Declarative by default, one owner per concern
+
+Everything this repo puts on a machine is declared in a file, so that deleting the declaration and running `chezmoi apply` removes it again. Each concern belongs to the tool built for it, even when a tool already at hand could do it.
+
+| Concern | Owner | Declared in |
+| --- | --- | --- |
+| Mac apps and CLI packages | Homebrew | `dot_Brewfile.tmpl` |
+| Language runtimes and per-user CLI tools | mise (Node: fnm) | `dot_config/mise/config.toml` |
+| Third-party agent skills | apm | `dot_apm/apm.yml` |
+| Skill source repos | chezmoi externals | `.chezmoiexternal.toml.tmpl` |
+| zsh plugins | antidote | `dot_zsh/dot_zsh_plugins.txt.tmpl` |
+| Config files | chezmoi | `dot_*`, with retired targets in `.chezmoiremove` |
+| macOS settings | defaults script | `.chezmoiscripts/run_onchange_10-macos-defaults.sh.tmpl` |
+
+A new concern gets a row before its first change. When the only tool that fits can install but can't uninstall, close the gap in this repo's scripts, or list it below.
+
+Known gaps, where deleting a declaration doesn't remove the thing:
+
+- **Homebrew:** `brew bundle` never uninstalls. `brew-audit` reports the drift (see below).
+- **mise:** `mise install` only adds. A tool removed from the config stays installed until `mise prune`, which nothing runs yet.
+- **fnm:** the default Node is whatever LTS was current at install time. No file declares it.
+- **macOS defaults:** deleting a `defaults write` line leaves the old value. Write the value you want back instead.
+- **Claude Code off personal:** the native installer has no declared uninstall.
+
+| Rule | Enforced by |
+| --- | --- |
+| Every `*.tmpl` renders for `darwin/arm64` and `linux/amd64` | `.githooks/pre-push` |
+| A target that leaves the source state is listed in `.chezmoiremove`, or ignored in `.chezmoiignore` | `.githooks/check-removals`, run by pre-push |
+| Scripts don't install software; the owner's file declares it. Exceptions end with `# imperative-install: <reason>` and need Ryan's OK | `.githooks/check-installs`, run by pre-push |
+| Homebrew drift gets triaged | `brew-audit`, run by hand |
+| Each concern goes to its owner in the table above | Judgment |
+| An add-only gap is closed or listed above | Judgment |
+
 ## Check the tool's official docs first
 
 This repo configures fast-evolving tools whose flags, schemas, and capabilities change faster than any model's training data. **Before writing config for a tool, read its current official docs.** Don't infer capabilities from `--help`, a JSON schema, strings in the binary, or general knowledge — a capability you assumed missing is the usual cause of a contorted workaround. If the docs don't cover it, say so rather than quietly falling back to inference.
