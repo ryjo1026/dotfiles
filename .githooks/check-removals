@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Fails when a change stops managing a target but leaves it on machines.
+#
+# chezmoi never deletes a target whose source is gone: drop dot_foo from this repo
+# and ~/.foo stays on every machine that already has it. A target that leaves the
+# source state must therefore be listed in .chezmoiremove, or be ignored in
+# .chezmoiignore on purpose (machines keep it, unmanaged).
+#
+# Usage: .githooks/check-removals [BASE [HEAD]]
+#   Default range: the merge-base of HEAD and its upstream (or origin/main) .. HEAD.
+#   Compares committed trees, so uncommitted edits don't count.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+head=${2:-HEAD}
+base=${1:-$(git merge-base "$head" '@{upstream}' 2>/dev/null \
+  || git merge-base "$head" origin/main 2>/dev/null || true)}
+if [[ -z $base ]]; then
+  echo "  check-removals: no upstream to compare with, skipped"
+  exit 0
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/base" "$tmp/head" "$tmp/home"
+git archive "$base" | tar -x -C "$tmp/base"
+git archive "$head" | tar -x -C "$tmp/head"
+
+# Every machine shape this repo targets: os, arch, profile, aerospaceEnabled.
+combos=(
+  "darwin arm64 personal true"
+  "darwin arm64 work true"
+  "linux amd64 default false"
+)
+
+# .chezmoiremove patterns as of HEAD.
+patterns=()
+if [[ -f $tmp/head/.chezmoiremove ]]; then
+  while IFS= read -r line; do
+    [[ -z $line || $line == \#* ]] && continue
+    patterns+=("$line")
+  done <"$tmp/head/.chezmoiremove"
+fi
+
+# matches PATH PATTERN...: PATH is a pattern, or sits under one. Patterns glob.
+matches() {
+  local p=$1 pat
+  shift
+  for pat in "$@"; do
+    # shellcheck disable=SC2053  # unquoted on purpose: patterns are globs
+    [[ $p == $pat || $p == $pat/* ]] && return 0
+  done
+  return 1
+}
+
+managed() { # CONFIG SOURCE
+  chezmoi managed --config="$1" --source="$2" --destination="$tmp/home" \
+    --include=files,symlinks,externals | sort -u
+}
+
+missing=()
+for combo in "${combos[@]}"; do
+  read -r os arch profile aero <<<"$combo"
+  config="$tmp/$os-$profile.toml"
+  cat >"$config" <<TOML
+[data]
+  email = "check@example.com"
+  profile = "$profile"
+  aerospaceEnabled = $aero
+  gitSigningKey = ""
+
+[data.chezmoi]
+  os = "$os"
+  arch = "$arch"
+TOML
+
+  ignored=()  # no mapfile: macOS ships bash 3.2
+  while IFS= read -r line; do ignored+=("$line"); done \
+    < <(chezmoi ignored --config="$config" --source="$tmp/head" --destination="$tmp/home")
+  while IFS= read -r target; do
+    matches "$target" "${patterns[@]+"${patterns[@]}"}" && continue
+    matches "$target" "${ignored[@]+"${ignored[@]}"}" && continue
+    missing+=("$target ($os/$profile)")
+  done < <(comm -23 <(managed "$config" "$tmp/base") <(managed "$config" "$tmp/head"))
+done
+
+if ((${#missing[@]})); then
+  echo "  check-removals: these targets stop being managed, but chezmoi leaves them on every machine that has them:"
+  printf '    %s\n' "${missing[@]}"
+  echo "  Add each to .chezmoiremove with a comment saying what replaced it."
+  echo "  If machines should keep it unmanaged instead, add it to .chezmoiignore."
+  exit 1
+fi
+echo "  ✓ removed targets are in .chezmoiremove"

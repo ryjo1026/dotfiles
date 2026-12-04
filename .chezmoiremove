@@ -9,3 +9,5 @@
 .zsh/mise.zsh
 # fnm replaced nvm.
 .zsh/nvm.zsh
+# Folded into the cmux lazygit action (c6e1684).
+.local/bin/cmux-split-run

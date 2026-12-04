@@ -75,4 +75,9 @@ if [ "$FAILURES" -gt 0 ]; then
   exit 1
 fi
 
-echo "  All templates valid. Pushing."
+echo "  All templates valid."
+
+hooks=$(dirname "$0")
+"$hooks/check-removals" || { echo "  Push aborted."; exit 1; }
+
+echo "  Pushing."
