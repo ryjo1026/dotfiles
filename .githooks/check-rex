@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Fails when the committed Rex config binds an action the running Rex app doesn't
+# have, or drops the require("rexdiff") line.
+#
+# `rex config check` and `rex keymap` don't validate action names; only the app does,
+# as a toast after the config loads. Rex renames actions between releases
+# (1.0 replaced client.tab.back with client.navigate.back).
+#
+# `rexdiff install` finds its require by an exact trimmed-line match, so a reworded
+# line makes it append a second one.
+#
+# Skipped where no Rex app is connected, such as the Linux server.
+#
+# Usage: .githooks/check-rex [REF]   (default HEAD; checks the committed tree)
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+ref=${1:-HEAD}
+src=dot_config/rex
+
+if ! git cat-file -e "$ref:$src/init.lua" 2>/dev/null; then
+  exit 0
+fi
+
+if ! git show "$ref:$src/init.lua" | grep -qE '^[[:space:]]*require\("rexdiff"\)[[:space:]]*$'; then
+  echo "  check-rex: $src/init.lua lost its exact 'require(\"rexdiff\")' line;"
+  echo "  rexdiff install matches it by exact trimmed line and would add a second one."
+  exit 1
+fi
+
+if ! command -v rex >/dev/null || ! command -v jq >/dev/null; then
+  echo "  - check-rex: rex or jq missing, action names not checked"
+  exit 0
+fi
+app=$(rex client ls --json 2>/dev/null \
+  | jq -r '[.clients[] | select(.info.kind == "app")][0].client_id // empty' || true)
+if [[ -z $app ]]; then
+  echo "  - check-rex: no Rex app connected, action names not checked"
+  exit 0
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git archive "$ref" "$src" | tar -x -C "$tmp"
+
+known=$( {
+  rex -C "$app" actions --json | jq -r '.actions[].name'
+  REX_CONFIG="$tmp/$src/init.lua" rex config check --json | jq -r '.actions[].name'
+} | sort -u)
+# rex keymap answers from the server's loaded config, so read the binds instead.
+unknown=$(cd "$tmp" && grep -n -o -E 'rex\.bind\(("[^"]*"|[^,"])*,[[:space:]]*"[^"]+"' -- $src/*.lua \
+  | sed -E 's/^([^:]+:[0-9]+):.*"([^"]+)"$/\2\t\1/' \
+  | awk -F'\t' 'NR==FNR { k[$1]; next } !($1 in k)' <(printf '%s\n' "$known") - || true)
+
+if [[ -n $unknown ]]; then
+  echo "  check-rex: these bindings name actions the Rex app doesn't have:"
+  printf '%s\n' "$unknown" | awk -F'\t' '{ printf "    %s: %s\n", $2, $1 }'
+  echo "  Pick a current name from: rex -C $app actions"
+  exit 1
+fi
+echo "  ✓ Rex config binds only known actions"
