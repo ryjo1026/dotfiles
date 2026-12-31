@@ -32,3 +32,11 @@
     url = "git@github.com:abridgeai/ryan-skills.git"
     refreshPeriod = "168h"
 {{- end }}
+
+# The agent that pstack's `no-comments` skill spawns. apm installs the pstack
+# skills (dot_apm/apm.yml) but drops agents. Pinned: to update, change the commit
+# and the checksum together.
+[".claude/agents/comment-sicko.md"]
+    type = "file"
+    url = "https://raw.githubusercontent.com/cursor/plugins/bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7/harness/pstack/claude-code/agents/comment-sicko.md"
+    checksum.sha256 = "0fb37221ab2a9159714d38f1528898e82b9758b5750f244bbe2e575bb593a1de"

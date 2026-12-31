@@ -17,6 +17,7 @@ Everything this repo puts on a machine is declared in a file, so that deleting t
 | Language runtimes and per-user CLI tools | mise (Node: fnm) | `dot_config/mise/config.toml` |
 | Third-party agent skills | apm | `dot_apm/apm.yml` |
 | Skill source repos | chezmoi externals | `.chezmoiexternal.toml.tmpl` |
+| Third-party agent definitions | chezmoi externals | `.chezmoiexternal.toml.tmpl` |
 | zsh plugins | antidote | `dot_zsh/dot_zsh_plugins.txt.tmpl` |
 | Config files | chezmoi | `dot_*`, with retired targets in `.chezmoiremove` |
 | macOS settings | defaults script | `.chezmoiscripts/run_onchange_10-macos-defaults.sh.tmpl` |
