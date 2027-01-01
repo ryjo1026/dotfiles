@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Git passes one line per pushed ref: <local ref> <local commit> <remote ref> <remote commit>.
+# A deleted ref has an all-zero commit.
+commits=()
+if [ ! -t 0 ]; then
+  while read -r _ commit _; do
+    [[ $commit =~ ^0+$ ]] || commits+=("$commit")
+  done
+fi
+"$(dirname "$0")/check-secrets" "${commits[@]:-HEAD}" || { echo "  Push aborted."; exit 1; }
+
 # Test chezmoi templates render without errors across target machines
 # Runs automatically before `git push` when core.hooksPath is set to .githooks
 

@@ -37,6 +37,7 @@ Known gaps, where deleting a declaration doesn't remove the thing:
 | Every `*.tmpl` renders for `darwin/arm64` and `linux/amd64` | `.githooks/pre-push` |
 | A target that leaves the source state is listed in `.chezmoiremove`, or ignored in `.chezmoiignore` | `.githooks/check-removals`, run by pre-push |
 | Scripts don't install software; the owner's file declares it. Exceptions end with `# imperative-install: <reason>` and need Ryan's OK | `.githooks/check-installs`, run by pre-push |
+| No secrets in pushed commits | `.githooks/check-secrets`, run by pre-push |
 | Homebrew drift gets triaged | `brew-audit`, run by hand |
 | Each concern goes to its owner in the table above | Judgment |
 | An add-only gap is closed or listed above | Judgment |
