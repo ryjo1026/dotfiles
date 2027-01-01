@@ -2,10 +2,33 @@
 
 This is a **chezmoi source directory** (public repo). Files here render/deploy to `$HOME` on `chezmoi apply`.
 
-- Always edit here, never the deployed copies in `$HOME`; run `chezmoi apply` after.
+- Always edit the source, never the deployed copies in `$HOME`. [Landing changes](#landing-changes) covers where to edit and when to apply.
 - Root files without `dot_` prefix deploy to `$HOME` too — repo-only files must be listed in `.chezmoiignore`.
 - Every `*.tmpl` must render for both `darwin/arm64` and `linux/amd64` (pre-push hook enforces this).
 - Per-tool shell config is its own self-guarding module in `dot_zsh/` (see `fnm.zsh`, `gcloud.zsh`), auto-sourced by `.zshrc`. Guard on the tool's presence (`command -v` or `[[ -d ... ]]`) so it no-ops where absent — don't append tool setup to `dot_zshrc.tmpl`/`dot_zshrc.mac.tmpl`.
+
+## Landing changes
+
+Every change lands through a pull request (PR), and the PR is its record. Work is done when the PR is merged or closed, not when it works on this Mac.
+
+1. **Start clean.** Tell Ryan about open PRs and uncommitted or unpushed work before you add more.
+2. **Settle open choices first.** Ask Ryan about choices that change what he sees or uses. Make the smaller ones yourself and note them in the PR.
+3. **Isolate.** Use a new branch in its own git worktree, based on `origin/main`. One purpose per PR.
+4. **Verify, then open the PR** before you ask Ryan to try the change.
+5. **Let Ryan try it.** Apply only the files that changed: `chezmoi --source <worktree> apply <target>...`. An apply from the main checkout overwrites them until the PR merges.
+6. **Merge only when Ryan says to.** Liking a change isn't approval to merge it. Then squash-merge, update `main`, apply from it, and remove the worktree and branch. If he drops the change, close the PR and apply `main` to restore the old files.
+
+Keep the PR description short enough to read in a minute:
+
+- **Merge risk:** low, medium or high, and the main reason.
+- **Why** and **What changed**, including choices you made for Ryan.
+- **Verification:** what you ran and what happened. Say what you didn't test.
+- **Impact:** what else it could affect.
+- **Rollback cost:** how to undo it, and what a revert leaves behind.
+
+The worst of verification, impact and rollback cost sets the merge risk. It is always high for secrets, SSH or account access, bootstrap, deleting user data, and changes to this section. Reduce the risk where you can before you open the PR.
+
+Anything a later agent must know goes in this file or `agents/`, in the same PR. Don't rely on agents reading old PRs.
 
 ## Declarative by default, one owner per concern
 
