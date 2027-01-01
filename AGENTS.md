@@ -2,10 +2,42 @@
 
 This is a **chezmoi source directory** (public repo). Files here render/deploy to `$HOME` on `chezmoi apply`.
 
-- Always edit here, never the deployed copies in `$HOME`; run `chezmoi apply` after.
+- Always edit the source, never the deployed copies in `$HOME`. [Landing changes](#landing-changes) covers where to edit and when to apply.
 - Root files without `dot_` prefix deploy to `$HOME` too — repo-only files must be listed in `.chezmoiignore`.
 - Every `*.tmpl` must render for both `darwin/arm64` and `linux/amd64` (pre-push hook enforces this).
 - Per-tool shell config is its own self-guarding module in `dot_zsh/` (see `fnm.zsh`, `gcloud.zsh`), auto-sourced by `.zshrc`. Guard on the tool's presence (`command -v` or `[[ -d ... ]]`) so it no-ops where absent — don't append tool setup to `dot_zshrc.tmpl`/`dot_zshrc.mac.tmpl`.
+
+## Landing changes
+
+Every change lands through a pull request (PR), and the PR is its record. Work is done when the PR is merged or closed, not when it works on one machine.
+
+1. **Start clean.** Report open PRs and uncommitted or unpushed work before you add more.
+2. **Settle open choices first.** Ask about choices that change what the user sees or does. Make the smaller ones yourself and note them in the PR.
+3. **Isolate.** Use a new branch in its own git worktree, based on `origin/main`. One purpose per PR.
+4. **Verify, then open the PR** before you ask the user to try the change.
+5. **Hand over a trial.** Apply only the files that changed: `chezmoi --source <worktree> apply <target>...`. An apply from the main checkout overwrites them until the PR merges.
+6. **Merge only when told to.** Liking a change isn't approval to merge it. After approval, squash-merge, update `main`, apply from it, and remove the worktree and branch. If the change is dropped, close the PR and apply `main` to restore the old files.
+
+Keep the PR description short enough to read in a minute:
+
+- **Merge risk:** low, medium or high, and the main reason.
+- **Why** and **What changed**, including choices you made.
+- **Verification:** what you ran and what happened. Say what you didn't test.
+- **Impact:** what else it could affect.
+- **Rollback cost:** how to undo it, and what a revert leaves behind.
+
+The worst of verification, impact and rollback cost sets the merge risk. It is always high for secrets, SSH or account access, bootstrap, deleting user data, and changes to this section. Reduce the risk where you can before you open the PR.
+
+Anything a later agent must know goes in this file or `agents/`, in the same PR. Don't rely on agents reading old PRs.
+
+### Write for the public
+
+This repo is public, and so is every pushed branch and PR, including closed ones. Review happens after publication, so check before you push.
+
+- Check the diff, commit messages, PR text and screenshots for secrets, private hostnames or addresses, personal details, and non-public work details. If a change needs one, stop and ask before you push.
+- Summarize command output. Don't paste it.
+- Explain a change by the problem it solves for any reader. Leave out private conversations, habits and unrelated work.
+- Write instructions as commands. Don't name the user.
 
 ## Declarative by default, one owner per concern
 
@@ -36,7 +68,7 @@ Known gaps, where deleting a declaration doesn't remove the thing:
 | --- | --- |
 | Every `*.tmpl` renders for `darwin/arm64` and `linux/amd64` | `.githooks/pre-push` |
 | A target that leaves the source state is listed in `.chezmoiremove`, or ignored in `.chezmoiignore` | `.githooks/check-removals`, run by pre-push |
-| Scripts don't install software; the owner's file declares it. Exceptions end with `# imperative-install: <reason>` and need Ryan's OK | `.githooks/check-installs`, run by pre-push |
+| Scripts don't install software; the owner's file declares it. Exceptions end with `# imperative-install: <reason>` and need the user's OK | `.githooks/check-installs`, run by pre-push |
 | Homebrew drift gets triaged | `brew-audit`, run by hand |
 | Each concern goes to its owner in the table above | Judgment |
 | An add-only gap is closed or listed above | Judgment |
