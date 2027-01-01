@@ -1,6 +1,7 @@
 # Global runtimes. Node is deliberately absent: fnm owns it (see dot_zsh/fnm.zsh).
 # run_after_install-runtimes.sh runs `mise install` on every apply, so a version added here lands everywhere.
 [tools]
+gitleaks = "8.30.1"
 python = "3.13"
 
 [settings]
